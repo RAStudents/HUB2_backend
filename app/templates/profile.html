@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, avatar %}
+{% block title %}Профиль — Acmenra{% endblock %}
+{% block head %}<h1 class="head-title">{{ icon("user") }}Профиль</h1>{% endblock %}
+{% block content %}
+<div class="form-page">
+  {% if ok %}<p class="notice">{{ ok }}</p>{% endif %}
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+  <section class="card form-card">
+    <div class="profile-head">
+      {{ avatar(user, 72) }}
+      <div>
+        <b class="big-name">{{ public_name(user) }}</b>
+        <div class="muted">{{ user.email }}{% if user.is_admin %} · <span class="badge">админ</span>{% endif %}</div>
+        <div class="muted small">На платформе с {{ user.created_at.strftime("%d.%m.%Y") }} · датасетов {{ n_sets }}, в каталоге {{ n_public }}</div>
+      </div>
+      <a class="score-chip" href="/leaderboard?period=all" title="Место в рейтинге за всё время">
+        {{ icon("trophy", 16) }}<b>{{ score.total }}</b><span class="muted">баллов{% if score.place %} · {{ score.place }}-е место{% endif %}</span></a>
+    </div>
+    <p class="muted small flat top-gap">Как вас видят другие: <a href="/u/{{ user.id }}">публичный профиль</a>.</p>
+  </section>
+
+  <section class="card form-card">
+    <h2>Аватар</h2>
+    <p class="muted small">JPG или PNG до 5 МБ. Картинка обрежется в квадрат 256×256, данные о съёмке и геометка из фото не сохраняются.</p>
+    <div class="row">
+      <form method="post" action="/profile/avatar" enctype="multipart/form-data" id="avatar-form">
+        <label class="button primary">{{ icon("upload", 16) }}Загрузить
+          <input type="file" name="file" accept="image/png,image/jpeg,image/webp" hidden
+                 onchange="this.form.submit()"></label>
+      </form>
+      {% if user.avatar_v %}
+      <form method="post" action="/profile/avatar/delete"><button class="ghost">Убрать</button></form>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="card form-card">
+    <h2>Имя</h2>
+    <p class="muted small">Его видят другие пользователи в каталоге. Пока имени нет, вместо него — частично скрытый email.</p>
+    <form method="post" action="/profile" class="row">
+      <input name="display_name" value="{{ user.display_name or '' }}" maxlength="60" placeholder="Например, Никита Чариков">
+      <button class="primary">Сохранить</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

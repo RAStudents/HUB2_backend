@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}Мои датасеты — Acmenra{% endblock %}
+{% block head %}<h1 class="head-title">{{ icon("datasets") }}Мои датасеты</h1><span class="muted">{{ rows|length }}</span>{% endblock %}
+{% block content %}
+{% if not rows %}
+<div class="empty">Пока пусто — создайте первый датасет справа.</div>
+{% else %}
+<ul class="cat-grid">
+  {% for ds, count, cover, owner in rows %}
+  <li><a class="card cat-card" href="/d/{{ ds.id }}">
+    <span class="thumb">{% if cover %}<img loading="lazy" alt="" src="/api/datasets/{{ ds.id }}/images/{{ cover }}/preview">{% endif %}</span>
+    <b class="t-name" title="{{ ds.name }}">{{ ds.name }}</b>
+    <span class="t-meta"><span class="badge">{{ TASK_TITLE[ds.task] }}</span>
+      <span class="muted">{{ count }} файлов · {{ ds.classes|length }} кл.</span></span>
+    {% if ds.is_public %}<span class="badge public">{{ icon("catalog", 12) }} в каталоге</span>{% endif %}
+  </a></li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}
+{% block right %}
+<aside class="rpanel" id="new">
+  <h2>Новый датасет</h2>
+  <form method="post" action="/datasets" class="stack">
+    <label>Название <input name="name" required maxlength="200" placeholder="Каски на складе"></label>
+    <fieldset>
+      <legend>Вид разметки — один на датасет</legend>
+      <label class="radio"><input type="radio" name="task" value="detect" checked>
+        <span><b>Рамка</b><span class="muted small">прямоугольник вокруг объекта</span></span></label>
+      <label class="radio"><input type="radio" name="task" value="segment">
+        <span><b>Полигон</b><span class="muted small">обводка по контуру</span></span></label>
+      <label class="radio"><input type="radio" name="task" value="obb">
+        <span><b>Повёрнутая рамка</b><span class="muted small">прямоугольник под углом</span></span></label>
+    </fieldset>
+    <label>Классы через запятую <input name="classes" placeholder="каска, жилет, человек"></label>
+    <p class="muted small">Если загрузите zip с data.yaml, классы подтянутся из него.</p>
+    <button class="primary">Создать</button>
+  </form>
+</aside>
+{% endblock %}

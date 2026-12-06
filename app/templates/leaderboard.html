@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, avatar %}
+{% block title %}Рейтинг — Acmenra{% endblock %}
+{% block head %}<h1 class="head-title">{{ icon("trophy") }}Рейтинг</h1>{% endblock %}
+{% block head_actions %}
+<nav class="tabs">
+  <a href="?period=week" class="{{ 'active' if period == 'week' else '' }}">За неделю</a>
+  <a href="?period=all" class="{{ 'active' if period == 'all' else '' }}">За всё время</a>
+</nav>
+{% endblock %}
+{% macro row(s) %}
+<tr class="{{ 'me' if s.user.id == user.id else '' }}">
+  <td class="place">{% if s.place == 1 %}🥇{% elif s.place == 2 %}🥈{% elif s.place == 3 %}🥉{% elif s.place %}{{ s.place }}{% else %}—{% endif %}</td>
+  <td><a class="author" href="/u/{{ s.user.id }}">{{ avatar(s.user, 28) }}<b>{{ public_name(s.user) }}</b>{% if s.user.id == user.id %}<span class="muted small">вы</span>{% endif %}</a></td>
+  <td class="num"><b>{{ s.total }}</b></td>
+  <td class="num muted">{{ s.likes }}</td>
+  <td class="num muted">{{ s.reuses }}</td>
+  <td class="num muted">{{ s.volume }}</td>
+  <td class="num muted">{{ s.datasets }}</td>
+</tr>
+{% endmacro %}
+{% block content %}
+<div class="board">
+  <p class="muted lead">Баллы — только за открытые датасеты: лайк от другого человека — {{ rules.like }}, копия или скачивание другим человеком — {{ rules.reuse }},
+    объём — 1 балл за каждые {{ rules.per }} объектов, не больше {{ rules.cap }} с датасета (копии объёма не дают).
+    {% if period == "week" %}За неделю — то, что случилось за последние 7 дней.{% endif %}</p>
+  {% if not top %}
+  <div class="empty">{% if period == "week" %}За эту неделю баллов пока ни у кого нет.{% else %}Пока ни у кого нет баллов. Опубликуйте датасет — и будете первым.{% endif %}</div>
+  {% else %}
+  <div class="table-wrap">
+  <table class="table board-table">
+    <thead><tr><th>Место</th><th>Автор</th><th class="num">Баллы</th>
+      <th class="num" title="лайки от других людей">Лайки</th>
+      <th class="num" title="копии и скачивания другими людьми">Переиспользования</th>
+      <th class="num" title="баллы за объём разметки">Объём</th><th class="num">Датасетов</th></tr></thead>
+    <tbody>
+      {% for s in top %}{{ row(s) }}{% endfor %}
+      {% if mine and mine not in top %}<tr class="gap"><td colspan="7">…</td></tr>{{ row(mine) }}{% endif %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  {% if not mine %}
+  <p class="muted small">У вас пока 0 баллов{% if period == "week" %} за неделю{% endif %}. Опубликуйте датасет в каталоге — за него начисляется объём, а лайки и копии других людей приносят больше.</p>
+  {% endif %}
+</div>
+{% endblock %}

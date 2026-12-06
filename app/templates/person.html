@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, avatar, counters %}
+{% block title %}{{ public_name(person) }} — Acmenra{% endblock %}
+{% block head %}<a class="crumb muted" href="/leaderboard">Рейтинг</a><span class="crumb-sep">/</span><h1 class="head-title crumb">{{ public_name(person) }}</h1>{% endblock %}
+{% block content %}
+<section class="card form-card person-card">
+  <div class="profile-head">
+    {{ avatar(person, 72) }}
+    <div>
+      <b class="big-name">{{ public_name(person) }}</b>
+      <div class="muted small">На платформе с {{ person.created_at.strftime("%d.%m.%Y") }} · открытых датасетов {{ rows|length }}</div>
+    </div>
+    <div class="person-score">
+      <div class="score-chip">{{ icon("trophy", 16) }}<b>{{ score.total }}</b><span class="muted">баллов{% if score.place %} · {{ score.place }}-е место{% endif %}</span></div>
+      <div class="muted small">за неделю {{ week.total }} · лайков {{ score.likes }} · переиспользований {{ score.reuses }}</div>
+    </div>
+  </div>
+</section>
+<h2 class="section-title">Открытые датасеты</h2>
+{% if not rows %}
+<div class="empty">Открытых датасетов пока нет.</div>
+{% else %}
+<ul class="cat-grid">
+  {% for ds, count, cover, owner in rows %}
+  <li class="card cat-card"><a class="cat-link" href="/d/{{ ds.id }}">
+    <span class="thumb">{% if cover %}<img loading="lazy" alt="" src="/api/datasets/{{ ds.id }}/images/{{ cover }}/preview">{% endif %}</span>
+    <b class="t-name" title="{{ ds.name }}">{{ ds.name }}</b>
+    <span class="t-meta"><span class="badge">{{ TASK_TITLE[ds.task] }}</span><span class="muted">{{ count }} файлов</span></span>
+  </a>
+    <span class="t-meta"><span></span>{{ counters(stats[ds.id]) }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

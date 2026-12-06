@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ "Вход" if mode == "login" else "Регистрация" }} — Acmenra{% endblock %}
+{% block bare %}
+<main class="auth">
+  <a href="/" class="logo auth-logo"><span class="logo-mark"></span>acmenra<span class="logo-sub">data</span></a>
+  <form method="post" action="/{{ mode }}" class="card auth-card">
+    <h1>{{ "Вход" if mode == "login" else "Регистрация" }}</h1>
+    <p class="muted">Платформа разметки датасетов для компьютерного зрения</p>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    <label>Email <input type="email" name="email" value="{{ email or '' }}" required autofocus autocomplete="email"></label>
+    <label>Пароль <input type="password" name="password" required minlength="8"
+      autocomplete="{{ 'current-password' if mode == 'login' else 'new-password' }}"></label>
+    {% if mode == "login" %}<input type="hidden" name="next" value="{{ next or '/' }}">{% endif %}
+    <button class="primary">{{ "Войти" if mode == "login" else "Зарегистрироваться" }}</button>
+    {% if mode == "login" %}
+    <p class="muted">Нет аккаунта? <a href="/register">Зарегистрироваться</a></p>
+    {% else %}
+    <p class="muted">Пароль — от 8 символов. Уже есть аккаунт? <a href="/login">Войти</a></p>
+    {% endif %}
+  </form>
+</main>
+{% endblock %}

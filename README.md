@@ -34,8 +34,8 @@ Git для Windows — https://git-scm.com/download/win, на macOS он ста�
 **2. Скачать проект и поставить зависимости.** Репозиторий закрытый — git спросит вход в GitHub.
 
 ```bash
-git clone https://github.com/miroslavi52452/BOX2.git
-cd BOX2
+git clone https://github.com/RAStudents/HUB2_backend.git
+cd HUB2_backend
 uv sync
 ```
 
@@ -271,3 +271,9 @@ images/test/   labels/test/
 
 Проекты прототипа (до MVP) лежали в `data/projects/` — новая версия их не читает,
 папку можно удалить.
+
+## Репозитории команды
+
+Здесь запускаемый проект целиком. Шаблоны Jinja2, CSS и JavaScript также выложены отдельно в https://github.com/RAStudents/HUB2_frontend для просмотра интерфейса. Они включены сюда, поскольку страницы отображает FastAPI.
+
+TASK.md содержит требования следующего этапа, а не список уже реализованных функций.

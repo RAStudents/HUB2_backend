@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}Настройки — Acmenra{% endblock %}
+{% block head %}<h1 class="head-title">{{ icon("settings") }}Настройки</h1>{% endblock %}
+{% macro err(section) %}{% if error and error_section == section %}<p class="error">{{ error }}</p>{% endif %}{% endmacro %}
+{% block content %}
+<div class="form-page">
+  {% if ok %}<p class="notice">{{ ok }}</p>{% endif %}
+
+  <section class="card form-card">
+    <h2>Внешний вид</h2>
+    {{ err("theme") }}
+    <form method="post" action="/settings/theme" class="theme-pick">
+      {% for value, title in [("light", "Светлая"), ("dark", "Тёмная"), ("system", "Как в системе")] %}
+      <label class="theme-opt {{ 'active' if user.theme == value else '' }}">
+        <input type="radio" name="theme" value="{{ value }}" {{ 'checked' if user.theme == value else '' }} onchange="this.form.submit()">
+        <span class="swatch swatch-{{ value }}"></span>{{ title }}
+      </label>
+      {% endfor %}
+    </form>
+  </section>
+
+  <section class="card form-card">
+    <h2>Email</h2>
+    {{ err("email") }}
+    <form method="post" action="/settings/email" class="stack narrow">
+      <label>Новый email <input type="email" name="email" value="{{ user.email }}" required autocomplete="email"></label>
+      <label>Текущий пароль <input type="password" name="password" required autocomplete="current-password"></label>
+      <button class="primary">Сменить email</button>
+    </form>
+  </section>
+
+  <section class="card form-card">
+    <h2>Пароль</h2>
+    {{ err("password") }}
+    <form method="post" action="/settings/password" class="stack narrow">
+      <label>Текущий пароль <input type="password" name="current" required autocomplete="current-password"></label>
+      <label>Новый пароль <input type="password" name="new" required minlength="8" autocomplete="new-password"></label>
+      <p class="muted small">От 8 символов. После смены остальные устройства выйдут из аккаунта.</p>
+      <button class="primary">Сменить пароль</button>
+    </form>
+  </section>
+
+  <section class="card form-card">
+    <h2>Сеансы</h2>
+    <p class="muted small">Выйти из аккаунта везде, кроме этого браузера, — если входили с чужого компьютера.</p>
+    <form method="post" action="/settings/sessions"><button>Выйти на всех других устройствах</button></form>
+  </section>
+
+  <section class="card form-card danger-zone">
+    <h2>Удалить аккаунт</h2>
+    {{ err("delete") }}
+    <p class="muted small">Удалятся аккаунт, все ваши датасеты с файлами и аватар. Отменить нельзя.{% if user.is_admin %} Вы админ: если других админов нет, вернуть админку можно только командой на сервере.{% endif %}</p>
+    <form method="post" action="/settings/delete" class="row" id="delete-account">
+      <input type="password" name="password" required placeholder="Текущий пароль" autocomplete="current-password">
+      <button class="danger">Удалить аккаунт</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.getElementById("delete-account").addEventListener("submit", (e) => {
+    if (!confirm("Удалить аккаунт со всеми датасетами? Это не отменить.")) e.preventDefault();
+  });
+</script>
+{% endblock %}

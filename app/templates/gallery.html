@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, avatar, counters %}
+{% block title %}{{ ds.name }} — Acmenra{% endblock %}
+{% block head %}
+<a class="crumb muted" href="{{ '/catalog' if readonly else '/' }}">{{ "Каталог" if readonly else "Мои датасеты" }}</a>
+<span class="crumb-sep">/</span><h1 class="head-title crumb">{{ ds.name }}</h1>
+<span class="badge">{{ TASK_TITLE[ds.task] }}</span>
+{% if ds.is_public %}<span class="badge public">{{ icon("catalog", 12) }} в каталоге</span>{% endif %}
+{% endblock %}
+{% block head_actions %}
+{% if ds.task == "obb" %}
+<a class="button primary" href="/api/datasets/{{ ds.id }}/export?format=acmenra" title="class cx cy w h угол — читает acmenra-ds">{{ icon("download", 16) }}Zip · Acmenra</a>
+<a class="button" href="/api/datasets/{{ ds.id }}/export?format=ultralytics" title="class x1 y1 … x4 y4 — читает Ultralytics">Zip · Ultralytics</a>
+{% else %}
+<a class="button primary" href="/api/datasets/{{ ds.id }}/export">{{ icon("download", 16) }}Скачать zip · YOLO</a>
+{% endif %}
+{% endblock %}
+{% block content %}
+<section class="gallery" data-ds="{{ ds.id }}" id="drop">
+  {% if copied %}<p class="notice">Это ваша копия: она закрыта, её можно размечать и публиковать. Исходный датасет не меняется.</p>{% endif %}
+  <div class="g-toolbar">
+    <nav class="tabs">
+      {% set all = counts.values()|sum %}
+      <a href="?q={{ q }}" class="{{ '' if split else 'active' }}">Все <span>{{ all }}</span></a>
+      {% for s in SPLITS %}
+      <a href="?split={{ s }}&q={{ q }}" class="{{ 'active' if split == s else '' }}">{{ s }} <span>{{ counts.get(s, 0) }}</span></a>
+      {% endfor %}
+    </nav>
+    <form class="search"><input type="hidden" name="split" value="{{ split }}">
+      <input name="q" value="{{ q }}" placeholder="Поиск по имени файла"></form>
+  </div>
+
+  {% if not images %}
+  <div class="empty">
+    {% if q or split %}Ничего не нашлось{% elif readonly %}В датасете пока нет файлов{% else %}{{ icon("upload", 28) }}<br>Перетащите сюда zip-датасет или картинки{% endif %}
+  </div>
+  {% else %}
+  <ul class="tiles">
+    {% for img in images %}
+    <li><a class="tile" href="/d/{{ ds.id }}/i/{{ img.id }}">
+      <span class="thumb"><img loading="lazy" alt=""
+        src="/api/datasets/{{ ds.id }}/images/{{ img.id }}/preview?v={{ img.updated_at.timestamp()|int }}"></span>
+      <span class="t-name" title="{{ img.name }}">{{ img.name }}</span>
+      <span class="t-meta"><span class="split split-{{ img.split }}">{{ img.split }}</span>
+        <span class="muted">{{ img.shapes|length }} объ.</span></span>
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if pages > 1 %}
+  <nav class="pager">
+    {% if page > 1 %}<a href="?split={{ split }}&q={{ q }}&page={{ page - 1 }}">← Назад</a>{% endif %}
+    <span class="muted">{{ page }} / {{ pages }}</span>
+    {% if page < pages %}<a href="?split={{ split }}&q={{ q }}&page={{ page + 1 }}">Дальше →</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}
+{% block right %}
+<aside class="rpanel">
+  {% if readonly %}
+  <h3>Автор</h3>
+  <a class="author big" href="/u/{{ owner.id }}">{{ avatar(owner, 32) }}<b>{{ public_name(owner) }}</b></a>
+  <div class="row like-row">
+    <form method="post" action="/d/{{ ds.id }}/like">
+      <button class="{{ 'liked' if liked else '' }}" title="{{ 'Убрать лайк' if liked else 'Нравится' }}">{{ icon("heart-fill" if liked else "heart", 16) }}{{ "Вам нравится" if liked else "Нравится" }} · {{ stats.likes }}</button>
+    </form>
+    {{ counters(stats) }}
+  </div>
+  <p class="muted small">Только просмотр: менять может только автор. Чтобы размечать дальше, скопируйте датасет к себе — получится ваш закрытый датасет с той же разметкой.</p>
+  <form method="post" action="/d/{{ ds.id }}/copy">
+    <button class="primary block">{{ icon("folder", 16) }}Скопировать к себе</button>
+  </form>
+  <h3>Классы</h3>
+  <ul class="class-static">
+    {% for c in ds.classes %}
+    <li><span class="dot" style="background:{{ PALETTE[loop.index0 % PALETTE|length] }}"></span>{{ c }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <h3>Загрузить</h3>
+  <label class="button primary block">{{ icon("upload", 16) }}Zip-датасет
+    <input id="zip-input" type="file" accept=".zip" hidden>
+  </label>
+  <p class="muted small">YOLO: images/ и labels/ по выборкам, data.yaml по желанию. Подходят выгрузки Ultralytics и Roboflow.</p>
+  <div class="row">
+    <label class="button block">Картинки
+      <input id="files-input" type="file" multiple accept=".jpg,.jpeg,.png,.bmp" hidden>
+    </label>
+    <select id="upload-split" title="В какую выборку">
+      {% for s in SPLITS %}<option>{{ s }}</option>{% endfor %}
+    </select>
+  </div>
+
+  <h3>Классы</h3>
+  <form id="classes-form" class="classes-form">
+    {% for c in ds.classes %}
+    <div class="class-row"><span class="dot" style="background:{{ PALETTE[loop.index0 % PALETTE|length] }}"></span>
+      <input name="c" value="{{ c }}" required></div>
+    {% endfor %}
+    <div class="class-row"><span class="dot muted-dot"></span><input name="c" placeholder="новый класс"></div>
+    <button class="small-btn">Сохранить классы</button>
+  </form>
+
+  <h3>Каталог</h3>
+  <form method="post" action="/d/{{ ds.id }}/publish">
+    {% if ds.is_public %}
+    <p>{{ counters(stats) }}</p>
+    <p class="muted small">Датасет виден всем пользователям в каталоге, они могут смотреть и скачивать его.</p>
+    <input type="hidden" name="public" value="0"><button class="small-btn">Снять с публикации</button>
+    {% else %}
+    <p class="muted small">Датасет видите только вы. После публикации его смогут смотреть и скачивать все пользователи, менять — только вы.</p>
+    <input type="hidden" name="public" value="1"><button class="small-btn">{{ icon("catalog", 14) }}Опубликовать в каталоге</button>
+    {% endif %}
+  </form>
+
+  <h3>Датасет</h3>
+  {% if source %}<p class="muted small">Копия датасета <a href="/d/{{ source.id }}">«{{ source.name }}»</a>.</p>{% endif %}
+  <div class="row">
+    <form method="post" action="/d/{{ ds.id }}/copy"><button class="small-btn">Сделать копию</button></form>
+    <form method="post" action="/d/{{ ds.id }}/delete" id="delete-form" data-name="{{ ds.name }}">
+      <button class="danger small-btn">Удалить датасет</button>
+    </form>
+  </div>
+  {% endif %}
+</aside>
+{% endblock %}
+{% block scripts %}<script src="/static/gallery.js?v={{ ASSET_V }}"></script>{% endblock %}

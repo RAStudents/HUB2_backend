@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block bare %}
+<main class="auth">
+  <a href="/" class="logo auth-logo"><span class="logo-mark"></span>acmenra<span class="logo-sub">data</span></a>
+  <div class="card auth-card">
+    <h1>{{ code }}</h1>
+    <p>{{ detail }}</p>
+    <p><a href="/">← К моим датасетам</a></p>
+  </div>
+</main>
+{% endblock %}

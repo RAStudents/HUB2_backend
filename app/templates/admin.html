@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, avatar %}
+{% block title %}Админка — Acmenra{% endblock %}
+{% block head %}<h1 class="head-title">{{ icon("admin") }}Админка</h1>{% endblock %}
+{% block content %}
+<div class="admin">
+  <div class="stats">
+    <div class="card stat"><b>{{ users|length }}</b><span class="muted">аккаунтов</span></div>
+    <div class="card stat"><b>{{ n_blocked }}</b><span class="muted">заблокировано</span></div>
+    <div class="card stat"><b>{{ sets|length }}</b><span class="muted">датасетов</span></div>
+    <div class="card stat"><b>{{ n_public }}</b><span class="muted">в каталоге</span></div>
+  </div>
+
+  <h2>Аккаунты</h2>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Пользователь</th><th>Регистрация</th><th>Последний вход</th><th>Датасетов</th><th>Файлов</th><th>Статус</th><th></th></tr></thead>
+    <tbody>
+    {% for u, n_ds, n_img in users %}
+    <tr class="{{ 'blocked' if u.is_blocked else '' }}">
+      <td><span class="author">{{ avatar(u, 24) }}<span><b>{{ u.display_name or "—" }}</b><br><span class="muted">{{ u.email }}</span></span></span>{% if u.is_admin %} <span class="badge">админ</span>{% endif %}{% if u.id == user.id %} <span class="muted small">это вы</span>{% endif %}</td>
+      <td class="muted">{{ u.created_at.strftime("%d.%m.%Y %H:%M") }}</td>
+      <td class="muted">{{ u.last_login_at.strftime("%d.%m.%Y %H:%M") if u.last_login_at else "—" }}</td>
+      <td>{{ n_ds }}</td>
+      <td>{{ n_img }}</td>
+      <td>{% if u.is_blocked %}<span class="badge danger-badge">заблокирован</span>{% else %}<span class="muted">активен</span>{% endif %}</td>
+      <td class="actions"><div>
+        {% if u.id != user.id %}
+        <form method="post" action="/admin/users/{{ u.id }}/block">
+          <input type="hidden" name="blocked" value="{{ 0 if u.is_blocked else 1 }}">
+          <button class="small-btn">{{ "Разблокировать" if u.is_blocked else "Заблокировать" }}</button>
+        </form>
+        <form method="post" action="/admin/users/{{ u.id }}/delete" class="confirm-delete" data-email="{{ u.email }}">
+          <button class="small-btn danger">Удалить</button>
+        </form>
+        {% endif %}
+      </div></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="muted small">Время — UTC. Блокировка сразу завершает все сеансы пользователя. Удаление стирает аккаунт вместе с его датасетами и файлами.</p>
+
+  <h2>Датасеты</h2>
+  <p class="muted small">Закрытые датасеты админ не открывает — видны только название и владелец. Опубликованный можно снять с публикации.</p>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Название</th><th>Владелец</th><th>Вид</th><th>Файлов</th><th>Статус</th><th></th></tr></thead>
+    <tbody>
+    {% for ds, count, cover, owner in sets %}
+    <tr>
+      <td>{% if ds.is_public or ds.owner_id == user.id %}<a href="/d/{{ ds.id }}">{{ ds.name }}</a>{% else %}{{ ds.name }}{% endif %}</td>
+      <td class="muted">{{ owner.email }}</td>
+      <td>{{ TASK_TITLE[ds.task] }}</td>
+      <td>{{ count }}</td>
+      <td>{% if ds.is_public %}<span class="badge public">в каталоге</span>{% else %}<span class="muted">закрыт</span>{% endif %}</td>
+      <td class="actions"><div>
+        {% if ds.is_public %}
+        <form method="post" action="/admin/datasets/{{ ds.id }}/unpublish"><button class="small-btn">Снять с публикации</button></form>
+        {% endif %}
+      </div></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  // email берём из data-атрибута, а не вставляем в onsubmit: кавычка сломала бы JS
+  document.querySelectorAll(".confirm-delete").forEach((f) => f.addEventListener("submit", (e) => {
+    if (!confirm(`Удалить аккаунт ${f.dataset.email} вместе со всеми его датасетами? Это не отменить.`)) e.preventDefault();
+  }));
+</script>
+{% endblock %}

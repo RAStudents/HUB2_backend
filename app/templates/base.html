@@ -1,0 +1,102 @@
+{% from "_ui.html" import icon, avatar %}
+<!doctype html>
+<html lang="ru" data-theme="{{ user.theme if user else 'system' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Acmenra — разметка датасетов{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css?v={{ ASSET_V }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% if user %}
+<script>
+  // свёрнутость панели помнится в браузере; на страницах с side-default-collapsed по умолчанию свёрнута
+  (() => {
+    let v = null;
+    try { v = localStorage.getItem("acmenra-side"); } catch (e) {}
+    const def = document.body.classList.contains("side-default-collapsed") ? "1" : "0";
+    if ((v ?? def) === "1") document.body.classList.add("side-collapsed");
+  })();
+</script>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sb-top">
+      <a href="/" class="logo" title="Мои датасеты"><span class="logo-mark"></span><span class="sb-text">acmenra<span class="logo-sub">data</span></span></a>
+      <button class="icon-btn sb-toggle" id="side-toggle" title="Свернуть или развернуть панель">{{ icon("panel") }}</button>
+    </div>
+    <form class="sb-search" action="/catalog" role="search">
+      {{ icon("search", 16) }}
+      <input name="q" id="side-search" placeholder="Поиск" autocomplete="off" title="Фильтрует ваши датасеты; Enter — поиск по каталогу">
+    </form>
+    <nav class="sb-nav">
+      <a href="/" class="{{ 'active' if tab == 'mine' else '' }}" title="Мои датасеты">{{ icon("datasets") }}<span class="sb-text">Мои датасеты</span></a>
+      <a href="/catalog" class="{{ 'active' if tab == 'catalog' else '' }}" title="Каталог">{{ icon("catalog") }}<span class="sb-text">Каталог</span></a>
+      <a href="/leaderboard" class="{{ 'active' if tab == 'leaderboard' else '' }}" title="Рейтинг">{{ icon("trophy") }}<span class="sb-text">Рейтинг</span></a>
+      {% if user.is_admin %}
+      <a href="/admin" class="{{ 'active' if tab == 'admin' else '' }}" title="Админка">{{ icon("admin") }}<span class="sb-text">Админка</span></a>
+      {% endif %}
+    </nav>
+
+    <div class="sb-section">
+      <div class="sb-section-head"><span class="sb-text">Датасеты</span>
+        <a href="/#new" class="icon-btn" title="Новый датасет">{{ icon("plus", 16) }}</a></div>
+      <ul class="sb-list" id="side-list">
+        {% for id, name, is_public in my_sets or [] %}
+        <li><a href="/d/{{ id }}" class="{{ 'active' if active_ds == id else '' }}" title="{{ name }}">
+          {{ icon("folder", 16) }}<span class="sb-text">{{ name }}</span>
+          {% if is_public %}<span class="sb-pub sb-text" title="В каталоге">{{ icon("catalog", 13) }}</span>{% endif %}
+        </a></li>
+        {% else %}
+        <li class="sb-empty sb-text">Пока нет датасетов</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <details class="sb-user">
+      <summary title="{{ user.email }}">{{ avatar(user, 30) }}
+        <span class="sb-text sb-who"><b>{{ user.display_name or user.email.split('@')[0] }}</b><span>{{ user.email }}</span></span>
+        <span class="sb-text sb-chev">{{ icon("chevron", 16) }}</span></summary>
+      <div class="menu">
+        <a href="/profile" class="{{ 'active' if tab == 'profile' else '' }}">{{ icon("user", 16) }}Профиль</a>
+        <a href="/settings" class="{{ 'active' if tab == 'settings' else '' }}">{{ icon("settings", 16) }}Настройки</a>
+        <form method="post" action="/logout"><button>{{ icon("logout", 16) }}Выйти</button></form>
+      </div>
+    </details>
+  </aside>
+
+  <main class="panel">
+    <header class="panel-head">
+      {% block head %}{% endblock %}
+      <span class="spacer"></span>
+      {% block head_actions %}{% endblock %}
+    </header>
+    <div class="panel-body">{% block content %}{% endblock %}</div>
+  </main>
+  {% block right %}{% endblock %}
+</div>
+<script>
+  (() => {
+    const body = document.body;
+    document.getElementById("side-toggle").addEventListener("click", () => {
+      const on = body.classList.toggle("side-collapsed");
+      try { localStorage.setItem("acmenra-side", on ? "1" : "0"); } catch (e) {}
+      window.dispatchEvent(new Event("resize"));
+    });
+    // поиск в панели сразу фильтрует свои датасеты; Enter ищет по каталогу
+    const links = document.querySelectorAll("#side-list li a");
+    document.getElementById("side-search").addEventListener("input", (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      links.forEach((a) => { a.parentElement.hidden = !!q && !a.title.toLowerCase().includes(q); });
+    });
+    // меню пользователя закрывается кликом мимо
+    const menu = document.querySelector(".sb-user");
+    document.addEventListener("click", (e) => { if (!menu.contains(e.target)) menu.open = false; });
+  })();
+</script>
+{% else %}
+{% block bare %}{% endblock %}
+{% endif %}
+<div id="toast" class="toast" hidden></div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

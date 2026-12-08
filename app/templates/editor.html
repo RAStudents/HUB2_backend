@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}{{ img.name }} — {{ ds.name }}{% endblock %}
+{# в редакторе нужно место под холст — боковая панель по умолчанию свёрнута #}
+{% block body_class %}page-editor side-default-collapsed{% endblock %}
+{% block head %}
+<a class="crumb muted" href="/d/{{ ds.id }}">{{ ds.name }}</a>
+<span class="crumb-sep">/</span><h1 class="head-title crumb" id="image-title">{{ img.name }}</h1>
+<span class="badge">{{ TASK_TITLE[ds.task] }}</span>
+{% endblock %}
+{% block head_actions %}
+{% if readonly %}
+<form method="post" action="/d/{{ ds.id }}/copy"><button class="primary small-btn" title="Свой закрытый датасет с той же разметкой — его можно править">{{ icon("folder", 15) }}Скопировать к себе</button></form>
+{% endif %}
+<span id="save-status" class="muted"></span>
+{% endblock %}
+{% block content %}
+<div class="editor{{ ' readonly' if readonly else '' }}" data-ds="{{ ds.id }}" data-image="{{ img.id }}">
+  <aside class="left">
+    <a class="button block" href="/d/{{ ds.id }}">← Все файлы</a>
+    <ul id="image-list" class="image-list"></ul>
+  </aside>
+
+  <div class="center">
+    <div class="toolbar">
+      {% if readonly %}<span class="badge">Только просмотр</span>{% else %}
+      <button data-tool="select" title="V">Выбор <kbd>V</kbd></button>
+      {% if ds.task == "segment" %}
+      <button data-tool="draw" title="Ставить точки по контуру — R">Точки <kbd>R</kbd></button>
+      <button data-tool="rect" title="Протянуть прямоугольник — B">Прямоугольник <kbd>B</kbd></button>
+      <button data-tool="ellipse" title="Протянуть эллипс — O">Эллипс <kbd>O</kbd></button>
+      <button data-tool="free" title="Вести мышью по контуру — F">От руки <kbd>F</kbd></button>
+      {% elif ds.task == "obb" %}
+      <button data-tool="draw" title="Начало стороны, конец, высота — R">По трём точкам <kbd>R</kbd></button>
+      <button data-tool="rect" title="Протянуть рамку и повернуть — B">Протянуть <kbd>B</kbd></button>
+      {% else %}
+      <button data-tool="draw" title="Протянуть рамку — R">Рамка <kbd>R</kbd></button>
+      {% endif %}{% endif %}
+      <span class="spacer"></span>
+      <button id="prev-btn" title="←">←</button>
+      <span id="image-pos" class="muted"></span>
+      <button id="next-btn" title="→">→</button>
+    </div>
+    <div id="stage" class="stage"><canvas id="canvas"></canvas></div>
+    <div id="hint" class="hint"></div>
+  </div>
+
+  <aside class="right">
+    <h3>Выборка</h3>
+    <select id="split-select" {{ 'disabled' if readonly else '' }}>{% for s in SPLITS %}<option>{{ s }}</option>{% endfor %}</select>
+    <h3>Классы</h3>
+    <ul id="class-list" class="class-list"></ul>
+    <form id="add-class" class="add-class" {{ 'hidden' if readonly else '' }}>
+      <input name="name" placeholder="новый класс">
+      <button type="submit">+</button>
+    </form>
+    <h3>Объекты <span id="shape-count" class="muted"></span></h3>
+    <ul id="shape-list" class="shape-list"></ul>
+    <details class="keys">
+      <summary>Клавиши</summary>
+      <p>Инструменты — клавиши на кнопках сверху · <kbd>1</kbd>–<kbd>9</kbd> класс · <kbd>Del</kbd> удалить · <kbd>Ctrl+Z</kbd> отменить ·
+        <kbd>←</kbd> <kbd>→</kbd> картинки · колесо — масштаб · пробел + мышь — сдвиг ·
+        белые точки выбранного объекта тянутся мышью · <kbd>Q</kbd> <kbd>E</kbd> повернуть рамку</p>
+    </details>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/editor.js?v={{ ASSET_V }}"></script>{% endblock %}

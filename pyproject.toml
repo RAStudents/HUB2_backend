@@ -1,0 +1,32 @@
+[project]
+name = "acmenra-data"
+version = "0.1.0"
+description = "Прототип веб-разметки датасетов для Acmenra: рамка, полигон, повёрнутая рамка, выгрузка в YOLO"
+authors = [
+    { name = "nikita", email = "ni.charikov@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "argon2-cffi>=25.1.0",
+    "fastapi>=0.162.0",
+    "jinja2>=3.1.6",
+    "pillow>=13.0.0",
+    "python-multipart>=0.0.32",
+    "pyyaml>=6.0.3",
+    "sqlalchemy>=2.1.8",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "acmenra-ds>=0.2.0.2",
+    "httpx>=0.28.1",
+    "pytest>=9.2.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
